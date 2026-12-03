@@ -1,4 +1,13 @@
-venv
-__pycache__
-.vscode
-Guide
+# Virtual environment & Python cache
+venv/
+__pycache__/
+*.py[cod]
+
+# Editor & personal scratch files
+.vscode/
+Guide/
+playground.py
+
+# Sensitive local vault & user config
+vault.db
+config.json

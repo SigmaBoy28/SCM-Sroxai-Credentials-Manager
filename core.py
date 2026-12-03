@@ -4,13 +4,15 @@ import sqlite3
 import time
 import hashlib
 import getpass
+import base64
+import json
 
+from cryptography.hazmat.primitives import hashes
+from cryptography.hazmat.primitives.kdf.pbkdf2 import PBKDF2HMAC
 from datetime import datetime
-
 from colorama import Fore, Style, init
 from cryptography.fernet import Fernet
 
-from pass_creator import pass_key
 
 
 #-------------------------INITIALISING------------------------
@@ -20,8 +22,14 @@ cursor = db.cursor()
 
 init(autoreset=True)
 
-User = "Suhas Sroxai"
-Master_password = "07424b7a457f72193dd1148dadefd0f5df87d0765054fa50abc4f9d964b9f634"
+import json
+
+with open("config.json", "r") as f:
+    config = json.load(f)
+
+User = config["username"]
+Master_password = config["master_password"]
+
 #-------------------------FUNCTIONS----------------------------
 
 
@@ -61,6 +69,16 @@ def login():
         print(Fore.RED + Style.BRIGHT + "ACCESS DENIED")
         return False
 
+def pass_key_creator(password: str) -> bytes:
+    kdf = PBKDF2HMAC(
+        algorithm=hashes.SHA256(),
+        length=32,
+        salt=b"SROXAI_ARISE_FIFTY_ONE",
+        iterations=480000,
+    )
+    return base64.urlsafe_b64encode(kdf.derive(password.encode()))
+
+
 def encryption(key, text):
     cipher = Fernet(key)
     encrypted_text = cipher.encrypt(text)
@@ -92,9 +110,9 @@ def save_credentials():
                 break
         time.sleep(0.5)
 
-        PassKey = pass_key(key)
+        PassKey = pass_key_creator(key)
         Password = input(Fore.RED + "PASSWORD: " + Fore.RESET + Style.BRIGHT).encode()
-        if Password.lower() == "exit":
+        if Password.decode().lower() == "exit":
                 print(SCM, "Exiting...")
                 time.sleep(1)
                 break
@@ -152,7 +170,7 @@ def load_credentials():
                 print(SCM, "Exiting...")
                 time.sleep(1)
                 break
-            PassKey = pass_key(key)
+            PassKey = pass_key_creator(key)
             #Retrieve from vault later
 
             cursor.execute("SELECT password FROM credentials WHERE name = ?", (Name,))
