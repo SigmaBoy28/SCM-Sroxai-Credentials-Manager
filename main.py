@@ -1,0 +1,148 @@
+#--------------------------IMPORTS--------------------------
+
+import sqlite3
+import time
+from datetime import datetime
+
+from colorama import Fore, Style, init
+from cryptography.fernet import Fernet
+
+from pass_creator import pass_key
+
+
+#-------------------------INITIALISING------------------------
+
+db = sqlite3.connect("vault.db")
+cursor = db.cursor()
+
+init(autoreset=True)
+
+#-------------------------FUNCTIONS----------------------------
+
+
+SCM = Fore.CYAN + Style.BRIGHT + "SCM: "
+
+def Welcome():
+
+    print(Fore.YELLOW +  "ACTIVATING: ", Fore.BLUE +  Style.BRIGHT + "SCM - SROXAI CREDENTIALS MANAGER")
+    time.sleep(2)
+    print(Fore.BLUE + Style.BRIGHT + "SCM - SROXAI CREDENTIALS MANAGER ", Fore.GREEN + Style.BRIGHT + "ACTIVATED")
+    time.sleep(1)
+
+def encryption(key, text):
+    cipher = Fernet(key)
+    encrypted_text = cipher.encrypt(text)
+    return encrypted_text.decode()
+
+def decryption(key, text):
+    cipher = Fernet(key)
+    try: 
+        decrypted_text = cipher.decrypt(text).decode()
+        return decrypted_text
+    except Exception:
+        return None
+
+def save_credentials():
+    while True:
+        print(SCM, "Opening save menu....")
+        time.sleep(0.8)
+        Name = input(Fore.BLUE + "NAME: " + Fore.RESET + Style.BRIGHT)
+        if Name.lower() == "exit":
+            print(SCM, "Exiting....")
+            time.sleep(1)
+            break
+        time.sleep(0.5)
+        
+        key = input(Fore.GREEN + "KEY: " + Fore.RESET + Style.BRIGHT)
+        if key.lower() == "exit":
+                print(SCM, "Exiting...")
+                time.sleep(1)
+                break
+        time.sleep(0.5)
+
+        PassKey = pass_key(key)
+        Password = input(Fore.RED + "PASSWORD: " + Fore.RESET + Style.BRIGHT).encode()
+        if Password.lower() == "exit":
+                print(SCM, "Exiting...")
+                time.sleep(1)
+                break
+        
+        encrypted_password = encryption(PassKey, Password)
+        
+        print(SCM, Fore.YELLOW + "Do you wish to save like this?")
+        print(Fore.BLUE + "NAME: ", Name)
+        print(Fore.GREEN + "KEY: ", key)
+        print(Fore.RED + "PASSWORD: ", Password.decode())
+        
+        i = input("YOU: ")
+        i = i.lower().strip().split()
+
+        if "y" in i or "yes" in i:
+            print(SCM, "Saving.....")
+            created_at = datetime.now().strftime("%Y-%m-%d %H:%M:%S")
+            
+            cursor.execute("""
+INSERT INTO credentials (Name, Password, Created_at)
+VALUES (?, ?, ?)
+""", (Name, encrypted_password, created_at))
+            db.commit()
+
+            time.sleep(0.8)
+            print(SCM, Fore.GREEN + "SAVE Succesful")
+
+            break
+        elif "exit" in i:
+            exit()
+        else:
+            continue
+
+
+        return Name, key, PassKey, Password
+
+def load_credentials():
+    while True:
+    #retrieving list
+        print(SCM, "Opening load menu....")
+        time.sleep(0.8)
+        print(SCM, "Retrieving list...")
+        time.sleep(0.8)
+        cursor.execute("SELECT name FROM credentials")
+        names = [row[0] for row in cursor.fetchall()]
+        print(SCM, names) #outputs list
+
+        Name = input(Fore.BLUE + "NAME: " + Fore.RESET + Style.BRIGHT)
+
+        if Name in names:
+            key = input(Fore.GREEN + "KEY: " + Fore.RESET + Style.BRIGHT)
+
+            if key.lower() == "exit":
+                print(SCM, "Exiting...")
+                time.sleep(1)
+                break
+            PassKey = pass_key(key)
+            #Retrieve from vault later
+
+            cursor.execute("SELECT password FROM credentials WHERE name = ?", (Name,))
+            result = cursor.fetchone()
+            encrypted_password = result[0]
+            password =  decryption(PassKey, encrypted_password)
+            print(SCM, "Processing....")
+            time.sleep(1)
+            if password:
+                print(Fore.RED + 'PASSWORD: ', password)
+                break
+            elif not password:
+                print(SCM, Fore.RED + Style.BRIGHT + "Invalid KEY")
+                time.sleep(2)
+            continue
+
+        elif Name.lower() == "exit":
+            print(SCM, "Exiting...")
+            time.sleep(1)
+            break
+        else:
+            print(SCM, Fore.RED + Style.BRIGHT + "INVALID NAME")
+            time.sleep(2)
+            continue
+
+
