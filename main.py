@@ -1,4 +1,4 @@
-from core import Welcome, login, save_credentials, load_credentials, SCM, Fore, time
+from core import Welcome, login, save_credentials, load_credentials, SCM, Fore, time, os
 
 is_logged_in = login()
 
@@ -27,6 +27,8 @@ while True:
     elif "retrieve" in i or "r" in i:
         time.sleep(1)
         load_credentials()
+    elif "clear" in i:
+        os.system('cls')
     elif "exit" in i:
         print(SCM, "Exiting....")
         time.sleep(1)

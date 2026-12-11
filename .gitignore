@@ -2,6 +2,7 @@
 venv/
 __pycache__/
 *.py[cod]
+main.spec
 
 # Editor & personal scratch files
 .vscode/
@@ -11,3 +12,7 @@ playground.py
 # Sensitive local vault & user config
 vault.db
 config.json
+
+# exe folder
+dist/
+build/
