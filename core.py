@@ -153,50 +153,63 @@ VALUES (?, ?, ?)
 
 def load_credentials():
     while True:
-    #retrieving list
         print(SCM, "Opening load menu....")
         time.sleep(0.8)
         print(SCM, "Retrieving list...")
         time.sleep(0.8)
-        cursor.execute("SELECT name FROM credentials")
-        names = [row[0] for row in cursor.fetchall()]
-        print(SCM, names) #outputs list
 
-        Name = input(Fore.BLUE + "NAME: " + Fore.RESET + Style.BRIGHT)
+        # Fetch both columns in one query and map ID (as string) -> Name
+        cursor.execute("SELECT id, name FROM credentials ORDER BY name COLLATE NOCASE ASC")
+        records = {str(row[0]): row[1] for row in cursor.fetchall()}
 
-        if Name in names:
-            key = input(Fore.GREEN + "KEY: " + Fore.RESET + Style.BRIGHT)
+        # Display paired IDs and Names cleanly
+        print(SCM)
+        print(f"{'ID':<5} | NAME")
+        print("-" * 20)
+        for cred_id, cred_name in records.items():
+            print(f"{cred_id:<5} | {cred_name}")
 
-            if key.lower() == "exit":
-                print(SCM, "Exiting...")
-                time.sleep(1)
-                break
-            PassKey = pass_key_creator(key)
-            #Retrieve from vault later
 
-            cursor.execute("SELECT password FROM credentials WHERE name = ?", (Name,))
-            result = cursor.fetchone()
-            encrypted_password = result[0]
-            password =  decryption(PassKey, encrypted_password)
-            print(SCM, "Processing....")
-            time.sleep(1)
-            if password:
-                print(Fore.RED + 'PASSWORD: ', password)
-                time.sleep(1)
-                break
-            elif not password:
-                print(SCM, Fore.RED + Style.BRIGHT + "Invalid KEY")
-                time.sleep(2)
-            continue
+        choice = input(Fore.BLUE + "NAME or ID: " + Fore.RESET + Style.BRIGHT).strip()
 
-        elif Name.lower() == "exit":
+        if choice.lower() == "exit":
             print(SCM, "Exiting...")
             time.sleep(1)
             break
+
+        # Determine if user entered a valid ID or Name
+        if choice in records:
+            selected_name = records[choice]
+        elif choice in records.values():
+            selected_name = choice
         else:
-            print(SCM, Fore.RED + Style.BRIGHT + "INVALID NAME")
+            print(SCM, Fore.RED + Style.BRIGHT + "INVALID NAME OR ID")
             time.sleep(2)
             continue
+
+        key = input(Fore.GREEN + "KEY: " + Fore.RESET + Style.BRIGHT)
+        if key.lower() == "exit":
+            print(SCM, "Exiting...")
+            time.sleep(1)
+            break
+
+        pass_key = pass_key_creator(key)
+        cursor.execute("SELECT password FROM credentials WHERE name = ?", (selected_name,))
+        result = cursor.fetchone()
+
+        if result:
+            password = decryption(pass_key, result[0])
+            print(SCM, "Processing....")
+            time.sleep(1)
+
+            if password:
+                print(Fore.RED + "PASSWORD: " + Style.RESET_ALL, password)
+                time.sleep(1)
+                break
+            else:
+                print(SCM, Fore.RED + Style.BRIGHT + "Invalid KEY")
+                time.sleep(2)
+
 
 
 if __name__ == "__main__":
